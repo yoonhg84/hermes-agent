@@ -441,6 +441,21 @@ def _print_setup_summary(config: dict, hermes_home):
             tool_status.append(("Text-to-Speech (NeuTTS local)", True, None))
         else:
             tool_status.append(("Text-to-Speech (NeuTTS — not installed)", False, "run 'hermes setup tts'"))
+    elif tts_provider == "melotts":
+        melotts_python = config.get("tts", {}).get("melotts", {}).get("python_bin") or "python3"
+        try:
+            import subprocess
+            melotts_ok = subprocess.run(
+                [melotts_python, "-c", "import melo.api"],
+                capture_output=True,
+                timeout=10,
+            ).returncode == 0
+        except Exception:
+            melotts_ok = False
+        if melotts_ok:
+            tool_status.append(("Text-to-Speech (MeloTTS local)", True, None))
+        else:
+            tool_status.append(("Text-to-Speech (MeloTTS — not available)", False, "set tts.melotts.python_bin"))
     else:
         tool_status.append(("Text-to-Speech (Edge TTS)", True, None))
 
@@ -916,6 +931,7 @@ def _setup_tts_provider(config: dict):
         "mistral": "Mistral Voxtral TTS",
         "gemini": "Google Gemini TTS",
         "neutts": "NeuTTS",
+        "melotts": "MeloTTS",
     }
     current_label = provider_labels.get(current_provider, current_provider)
 
@@ -939,9 +955,10 @@ def _setup_tts_provider(config: dict):
             "Mistral Voxtral TTS (multilingual, native Opus, needs API key)",
             "Google Gemini TTS (30 prebuilt voices, prompt-controllable, needs API key)",
             "NeuTTS (local on-device, free, ~300MB model download)",
+            "MeloTTS (local Korean-focused TTS via dedicated Python env)",
         ]
     )
-    providers.extend(["edge", "elevenlabs", "openai", "xai", "minimax", "mistral", "gemini", "neutts"])
+    providers.extend(["edge", "elevenlabs", "openai", "xai", "minimax", "mistral", "gemini", "neutts", "melotts"])
     choices.append(f"Keep current ({current_label})")
     keep_current_idx = len(choices) - 1
     idx = prompt_choice("Select TTS provider:", choices, keep_current_idx)

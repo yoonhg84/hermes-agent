@@ -1,0 +1,36 @@
+Apple Silicon M4 16GB 로컬 TTS 후보 조사 메모
+
+대상 후보:
+- Piper
+- Kokoro-82M
+- MeloTTS
+- Coqui TTS / XTTS v2
+- Parler-TTS Mini/Large
+- F5-TTS
+- Zonos
+- StyleTTS2
+
+핵심 결론:
+1) 가장 현실적: Piper, Kokoro
+2) 조건부 가능: MeloTTS(CPU 우선, MPS 불안정), Coqui TTS(기본 모델은 가능, XTTS는 무거움), Parler-TTS Mini(CPU 가능하나 느리고 MPS 이슈 존재)
+3) 비추천/어려움: F5-TTS, Zonos, StyleTTS2
+
+근거 요약:
+- Piper: OHF 공식 README는 "A fast and local neural text-to-speech engine", `pip install piper-tts`, Python API는 ONNX 모델(`PiperVoice.load(...onnx)`), GPU는 선택적 CUDA(`use_cuda=True`, `onnxruntime-gpu`)만 언급. GitHub latest release asset에 `piper_macos_aarch64.tar.gz` 존재. PyPI `piper-tts`는 `requires_python >=3.9`, `onnxruntime<2,>=1`.
+- Kokoro: README가 82M params 명시, Apple Silicon M1/M2/M3/M4에서 `PYTORCH_ENABLE_MPS_FALLBACK=1` 문서화. PyPI `kokoro`는 Python `>=3.10,<3.13`, deps는 torch/transformers.
+- MeloTTS: install 문서가 Linux/macOS 설치를 제공, "CPU is sufficient for real-time inference", device 예시에 `mps` 포함. 하지만 공식 issue #228에서 Apple Silicon MPS에서 `Output channels > 65536 not supported` 오류 보고. PyPI 0.1.1은 `torch<2.0`, `transformers==4.27.4`.
+- Coqui TTS: README는 `python >=3.9, <3.12`, 예시는 `device = "cuda" if torch.cuda.is_available() else "cpu"`, XTTS v2 사용 예시 존재. PyPI `TTS`는 `torch >=2.1`, `transformers >=4.33.0`. 공식 PR #4368 제목이 `mps: wip`, closed/unmerged.
+- Parler-TTS: README가 Mini 880M / Large 2.3B 명시. Apple Silicon용으로 `pip3 install --pre torch torchaudio --index-url https://download.pytorch.org/whl/nightly/cpu` 명시. 공식 issue #184가 MPS `Output channels > 65536 not supported` 오류. PyPI deps는 torch + transformers 4.46.1.
+- F5-TTS: README가 Apple Silicon 섹션에서 `pip install torch torchaudio` 안내. PyPI/pyproject는 torch>=2.0, torchaudio>=2.0, torchcodec, torchdiffeq, transformers 등 의존성 많음. 공식 issue #626이 "Need detailed install guide for Apple Silicon", PR #796은 MPS fallback env var typo 수정으로 MPS 호환성 문제를 시사.
+- Zonos: README system requirements는 macOS 포함이지만 GPU `6GB+ VRAM`, CPU도 free RAM 많으면 가능하나 interactive 용도로는 부족할 수 있다고 명시. issue #185는 MPS support 요청, PR #190도 open 상태이며 "torch.compile doesn't support MPS" / "GQA only works with CUDA" 언급.
+- StyleTTS2: README 설치 예시가 CUDA wheel(`cu118`) 중심, OOM/GPU RAM 부족/modern GPUs 반복 언급. issue #114는 "Mac (Metal) support? ... 16GB GPU/CPU" 질문, PR #358의 Apple Silicon MPS inference support도 아직 open.
+
+M4 16GB 기준 판단:
+- Piper: 최우선 추천. CPU-only로도 충분히 현실적. 설치는 release binary 또는 piper-tts 중 택1. 다만 macOS pip 설치 이슈 #769가 있어 바이너리/uv/venv 고정이 더 안전.
+- Kokoro: 최우선 추천. 82M이라 메모리 부담이 매우 낮음(가중치 하한 약 0.15GB fp16 / 0.31GB fp32). MPS fallback 문서화가 되어 있어 M4에서 가장 균형이 좋음.
+- MeloTTS: CPU 실시간 추론 문구는 장점. 다만 공식 MPS 이슈가 있어 Apple Silicon에서는 CPU 우선이 안전. 설치는 중간 난이도(mecab/unidic 포함).
+- Coqui TTS / XTTS v2: 일반 TTS 프레임워크로는 usable. 하지만 XTTS는 다국어 voice cloning이라 M4 16GB에서는 느리고 메모리 여유가 작을 가능성 큼. MPS는 아직 미성숙.
+- Parler Mini: 880M이므로 돌아갈 수는 있으나 16GB에서 여유가 크지 않음(가중치 하한 약 1.64GB fp16 / 3.28GB fp32 + 런타임/오디오코덱 오버헤드). MPS 오류 이슈가 있어 CPU 위주로 봐야 함. Large는 사실상 비추천.
+- F5-TTS: 설치 복잡도 높고 Apple Silicon 관련 이슈 존재. 음성 복제/생성 품질은 좋지만 M4 16GB에서 로컬 메인 후보로는 과함.
+- Zonos: 공식 문서상 macOS는 되지만 NVIDIA/CUDA 친화적이고 MPS는 미완. 16GB M4에서 실사용 interactive 후보로는 비추천.
+- StyleTTS2: 공식 설치/문서가 CUDA·대형 GPU 전제에 가깝고 Apple Silicon 지원은 미완. 16GB M4에는 비추천.

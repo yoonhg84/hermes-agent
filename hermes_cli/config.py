@@ -577,7 +577,13 @@ DEFAULT_CONFIG = {
     
     # Text-to-speech configuration
     "tts": {
-        "provider": "edge",  # "edge" (free) | "elevenlabs" (premium) | "openai" | "xai" | "minimax" | "mistral" | "neutts" (local)
+        "provider": "edge",  # "edge" (free) | "elevenlabs" (premium) | "openai" | "xai" | "minimax" | "mistral" | "neutts" (local) | "melotts" (local)
+        "preprocessing": {
+            "enabled": False,
+            "dictionary_path": "",
+            "expressive_punctuation": False,
+            "pause_strength": "medium",  # light, medium, strong
+        },
         "edge": {
             "voice": "en-US-AriaNeural",
             # Popular: AriaNeural, JennyNeural, AndrewNeural, BrianNeural, SoniaNeural
@@ -606,6 +612,13 @@ DEFAULT_CONFIG = {
             "ref_text": "",   # Path to reference voice transcript (empty = bundled default)
             "model": "neuphonic/neutts-air-q4-gguf",  # HuggingFace model repo
             "device": "cpu",  # cpu, cuda, or mps
+        },
+        "melotts": {
+            "python_bin": "",  # Path to Python in a MeloTTS-capable env
+            "language": "KR",
+            "speaker": "KR",
+            "device": "cpu",
+            "speed": 1.0,
         },
     },
     

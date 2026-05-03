@@ -1,0 +1,127 @@
+version: 1
+language: ko
+purpose: Hermes MeloTTS mixed-text preprocessing draft dictionary
+notes:
+  - 모든 영어를 한글화하지 말고, 자주 나오는 항목만 관리
+  - 숫자/단위 정규화는 별도 규칙 함수에서 처리하는 것을 권장
+  - 이 파일은 예외 발음 사전 초안이며 실제 운영 중 계속 보정 필요
+
+replacements:
+  services:
+    GitHub: 깃허브
+    Telegram: 텔레그램
+    Discord: 디스코드
+    Slack: 슬랙
+    Obsidian: 옵시디언
+    Vercel: 버셀
+    Paperclip: 페이퍼클립
+    Hermes: 헤르메스
+    Ollama: 올라마
+    Docker: 도커
+    Python: 파이썬
+    PostgreSQL: 포스트그레에스큐엘
+    Postgres: 포스트그레스
+
+  models:
+    OpenAI: 오픈에이아이
+    GPT-4o: 지피티 포 오
+    GPT-4.1: 지피티 사 점 일
+    Claude: 클로드
+    Sonnet: 소네트
+    VibeVoice: 바이브보이스
+    Whisper: 위스퍼
+    Gemini: 제미나이
+
+  hardware:
+    Apple: 애플
+    Mac: 맥
+    MacBook: 맥북
+    Mac mini: 맥 미니
+    M1: 엠원
+    M2: 엠투
+    M3: 엠쓰리
+    M4: 엠포
+    CPU: 씨피유
+    GPU: 지피유
+    RAM: 램
+    VRAM: 브이램
+    SSD: 에스에스디
+
+  dev_terms:
+    PR: 피알
+    CI: 씨아이
+    CD: 씨디
+    API: 에이피아이
+    CLI: 씨엘아이
+    SDK: 에스디케이
+    URL: 유알엘
+    JSON: 제이슨
+    YAML: 야멀
+    Markdown: 마크다운
+    workflow: 워크플로
+    deployment: 디플로이먼트
+    production: 프로덕션
+    latency: 레이턴시
+    error rate: 에러 레이트
+    response time: 응답 시간
+    memory usage: 메모리 사용량
+    CPU usage: 씨피유 사용률
+
+  units:
+    GB: 기가바이트
+    MB: 메가바이트
+    TB: 테라바이트
+    milliseconds: 밀리초
+    millisecond: 밀리초
+    ms: 밀리초
+    seconds: 초
+    second: 초
+    sec: 초
+    percent: 퍼센트
+
+  project_names:
+    hermes-agent: 헤르메스 에이전트
+    finepocket-web: 파인포켓 웹
+
+special_cases:
+  - pattern: "yoonhg84"
+    spoken: "윤 에이치지 팔사"
+    note: 사용자명은 맥락에 따라 아예 생략하거나 저장소명만 읽는 편이 더 자연스러울 수 있음
+
+  - pattern: "yoonhg84/hermes-agent"
+    spoken: "헤르메스 에이전트 저장소"
+    note: slash 표기는 가능한 한 제거
+
+  - pattern: "OpenAI GPT-4o"
+    spoken: "오픈에이아이 지피티 포 오"
+    note: 자주 나오는 결합형 표기는 묶어서 치환하는 편이 자연스러움
+
+  - pattern: "Apple Mac mini M4"
+    spoken: "애플 맥 미니 엠포"
+    note: 개별 단어 치환보다 구문 치환이 더 안정적
+
+  - pattern: "Microsoft VibeVoice"
+    spoken: "마이크로소프트 바이브보이스"
+    note: 품질 확인 후 필요하면 마이크로소프트를 생략하고 바이브보이스만 읽도록 축약 가능
+
+normalization_hints:
+  dates:
+    example_in: "2026년 4월 14일"
+    example_out: "이천이십육년 사월 십사일"
+  times:
+    example_in: "8:30"
+    example_out: "여덟 시 삼십 분"
+  decimals:
+    example_in: "37.5%"
+    example_out: "삼십칠 점 오 퍼센트"
+  metrics:
+    example_in: "8.9GB"
+    example_out: "팔 점 구 기가바이트"
+
+recommended_pipeline:
+  - remove_or_summarize_urls
+  - normalize_dates_and_times
+  - normalize_numbers_and_decimals
+  - normalize_units
+  - apply_dictionary_replacements
+  - cleanup_spacing_and_punctuation

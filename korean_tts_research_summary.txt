@@ -1,0 +1,64 @@
+한국어 로컬 TTS 후보 조사 메모
+
+기준:
+- 공식 README / 공식 문서 / 공식 Hugging Face model card 위주
+- Apple Silicon Mac mini M4 16GB에서 로컬 실행 가능성 우선
+- 영어권 전용 모델은 제외 또는 낮은 평가
+
+1) MeloTTS
+- 근거: GitHub README, docs/install.md
+- 한국어 지원: README 지원 언어 표에 Korean 포함, install.md 예제에 language='KR' 존재
+- 로컬 실행: macOS 설치 문서 있음, pip install -e . / Docker 대안 제공
+- 설치 난이도: 중
+- 메모: CPU real-time inference 명시, device='mps' 예시 존재
+
+2) Coqui XTTS v2
+- 근거: docs/source/models/xtts.md, README
+- 한국어 지원: XTTS v2 문서에 Korean(ko) 포함, v2에서 Hungarian/Korean 추가 명시
+- 로컬 실행: pip install TTS, Python API/CLI 제공
+- 설치 난이도: 중상
+- 메모: 멀티링구얼 + voice cloning, 다만 패키지/의존성 상대적으로 큼
+
+3) GPT-SoVITS
+- 근거: GitHub README, docs/ko/README.md
+- 한국어 지원: Cross-lingual Support에 Korean 포함
+- 로컬 실행: Apple silicon tested environments 명시, macOS install.sh --device <MPS|CPU> 문서화
+- 설치 난이도: 상
+- 메모: 기능 강력하지만 WebUI/모델/ffmpeg 등 구성 큼, Mac GPU 학습 품질 주의 문구 존재
+
+4) Kokoro
+- 근거: GitHub README, HF model card, VOICES.md, misaki README
+- 한국어 지원: 공식 Kokoro README/HF card의 언어 목록은 en/es/fr/hi/it/ja/pt-br/zh 중심으로 보이며 한국어 미표기. 다만 공식 G2P 엔진 Misaki README에는 Korean tokenizer 언급
+- 로컬 실행: pip install kokoro, Apple Silicon MPS fallback 문서 존재
+- 설치 난이도: 하~중
+- 메모: 로컬 실행성은 좋으나 공식 모델 카드 기준 한국어 음성/샘플/voice는 확인 어려워 낮은 평가
+
+5) F5-TTS
+- 근거: GitHub README, src/f5_tts/infer/SHARED.md, HF card
+- 한국어 지원: 공식 shared model cards 지원 언어 목록에 Korean 없음. 기본 멀티링구얼 모델은 zh & en 중심
+- 로컬 실행: Apple Silicon용 torch/torchaudio 설치와 pip install f5-tts 명시
+- 설치 난이도: 중
+- 메모: 로컬 실행은 좋지만 한국어 공식 지원 근거 부족
+
+6) StyleTTS2
+- 근거: GitHub README
+- 한국어 지원: 공식 README가 LJSpeech/VCTK/LibriTTS(영어) 중심, 한국어 pretrained/support 명시 못 찾음
+- 로컬 실행: 코드 공개, 설치 가능
+- 설치 난이도: 상
+- 메모: 연구/학습용 성격 강하고 단순 로컬 한국어 TTS 추천 후보로는 약함
+
+7) Piper
+- 근거: VOICES.md
+- 한국어 지원: 공식 VOICES.md에서 Korean/ko_KR/kr_ 항목 미발견
+- 로컬 실행: ONNX 기반이라 매우 쉬운 편이나 한국어 음성 부재
+- 설치 난이도: 하
+- 메모: 한국어 기준 제외 또는 최하위
+
+잠정 추천 순위:
+1. MeloTTS
+2. Coqui XTTS v2
+3. GPT-SoVITS
+4. Kokoro (한국어 공식 지원 불명확으로 보류)
+5. F5-TTS (한국어 공식 지원 부족)
+6. StyleTTS2
+7. Piper

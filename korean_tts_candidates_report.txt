@@ -1,0 +1,61 @@
+한국어 로컬 TTS 후보 선별 메모
+
+요약 결론
+1. MeloTTS-Korean: 한국어 전용/경량/로컬 실행성까지 고려하면 가장 무난한 1순위.
+2. Fish Speech 1.5: 음질 상한과 표현력은 매우 강력하지만 무겁고 비상업 라이선스 제약이 큼.
+3. Chatterbox Multilingual: 한국어 데모가 확인되는 최신 다국어 후보. 한국어 참조 음성을 맞춰야 발음 안정적.
+4. XTTS-v2: 여전히 실사용 후보지만, 한국어 특화도와 최근 평판 측면에서는 위 3개보다 우선순위가 약간 밀림.
+
+근거 메모
+- MeloTTS-Korean
+  - HF: myshell-ai/MeloTTS-Korean
+  - 모델 카드에서 한국어 전용 링크와 샘플 WAV 제공.
+  - README 문구: "high-quality multi-lingual" / 한국어 항목 별도 제공.
+  - 샘플: https://myshell-public-repo-hosting.s3.amazonaws.com/myshellttsbase/examples/kr/KR/speed_1.0/sent_000.wav
+  - 라이선스: MIT
+  - 체크포인트 크기: 약 198.2MB
+  - 커뮤니티: GitHub myshell-ai/MeloTTS stars 7,330 / HF downloads 116,307
+  - 판단: 한국어 전용이라 발음/억양 안정성이 기대되고, 경량이라 로컬 배포 난도가 낮음.
+
+- Fish Speech 1.5
+  - HF: fishaudio/fish-speech-1.5
+  - README 문구: 100만+ 시간 다국어 오디오 학습, 한국어 약 20k hours 명시.
+  - 데모: https://fish.audio/
+  - 라이선스: CC-BY-NC-SA-4.0 (비상업)
+  - 모델 크기: 약 1216.8MB
+  - 커뮤니티: GitHub fishaudio/fish-speech stars 29,423 / HF likes 730 / downloads 6,889
+  - 판단: 한국어 포함 학습량이 명시되어 있고 최근 오픈소스 TTS 중 음질 평판이 강함. 다만 무겁고 라이선스 제약 큼.
+
+- Chatterbox Multilingual
+  - HF: ResembleAI/chatterbox
+  - README 문구: "Multilingual, zero-shot TTS supporting 23 languages"
+  - 데모 페이지에서 한국어(Korean) 샘플 확인.
+  - 한국어 샘플 URL: https://storage.googleapis.com/chatterbox-demo-samples/mtl_samples23lang_split/ko/concatenated_output.wav
+  - README 주의사항: reference clip 언어와 language tag가 맞지 않으면 해당 언어 억양이 섞일 수 있음.
+  - 모델 크기: s3gen.pt 약 1008.2MB
+  - 커뮤니티: GitHub resemble-ai/chatterbox stars 24,291 / HF downloads 1,495,119
+  - 판단: 최신 다국어/제로샷 계열 중 커뮤니티 반응이 강하고, 한국어 데모가 실제로 존재. 한국어 참조 음성을 같이 쓰는 조건에서 추천 가능.
+
+- XTTS-v2
+  - HF: coqui/XTTS-v2
+  - README 문구: Korean added in v2, 총 17개 언어 지원, 6초 reference로 voice cloning 가능.
+  - 데모: https://huggingface.co/spaces/coqui/xtts
+  - 라이선스: Coqui Public Model License
+  - 모델 크기: 약 1781.4MB
+  - 커뮤니티: GitHub coqui-ai/TTS stars 45,062 / HF downloads 6,372,841
+  - 판단: 검증된 범용 후보. 다만 한국어 특화 모델보다 발음/자연스러움 면에서 최우선 추천이라고 보긴 어려움.
+
+비추천/제외
+- Kokoro-82M
+  - 경량/평판은 좋지만 공식 README의 lang_code 예시는 영어/일본어/중국어만 명시. 한국어 지원 근거를 확인하지 못함.
+  - 따라서 "한국어 퀄리티 우선" 조건의 추천 리스트에서는 제외.
+
+- facebook/mms-tts-kor
+  - 한국어 전용이지만 MMS 계열은 범용 커버리지 중심이라 최신 고품질 자연스러움 기준에서는 상위 후보보다 한 단계 아래로 판단.
+  - 체크포인트는 가볍지만(약 138.5MB) 품질 최우선 추천 대상으로는 보수적으로 제외.
+
+실무 추천 우선순위
+- 한국어 기본 TTS(가볍고 쉽게 로컬): MeloTTS-Korean
+- 음질/표현력 최우선 + GPU 가능 + 비상업: Fish Speech 1.5
+- 다국어/제로샷/최근 오픈소스 감성 + 한국어 데모 확인: Chatterbox Multilingual
+- 안정적인 범용 음성복제 생태계: XTTS-v2

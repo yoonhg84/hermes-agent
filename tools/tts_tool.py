@@ -2,7 +2,7 @@
 """
 Text-to-Speech Tool Module
 
-Supports seven TTS providers:
+Supports eight TTS providers:
 - Edge TTS (default, free, no API key): Microsoft Edge neural voices
 - ElevenLabs (premium): High-quality voices, needs ELEVENLABS_API_KEY
 - OpenAI TTS: Good quality, needs OPENAI_API_KEY
@@ -10,6 +10,7 @@ Supports seven TTS providers:
 - Mistral (Voxtral TTS): Multilingual, native Opus, needs MISTRAL_API_KEY
 - Google Gemini TTS: Controllable, 30 prebuilt voices, needs GEMINI_API_KEY
 - NeuTTS (local, free, no API key): On-device TTS via neutts_cli, needs neutts installed
+- MeloTTS (local, free, no API key): Korean-focused TTS via a dedicated Python env
 
 Output formats:
 - Opus (.ogg) for Telegram voice bubbles (requires ffmpeg for Edge TTS)
@@ -46,6 +47,7 @@ from hermes_constants import display_hermes_home
 logger = logging.getLogger(__name__)
 from tools.managed_tool_gateway import resolve_managed_tool_gateway
 from tools.tool_backend_helpers import managed_nous_tools_enabled, prefers_gateway, resolve_openai_audio_api_key
+from tools.tts_preprocessing import preprocess_tts_text
 from tools.xai_http import hermes_xai_user_agent
 
 # ---------------------------------------------------------------------------
@@ -107,6 +109,10 @@ DEFAULT_GEMINI_TTS_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_TTS_SAMPLE_RATE = 24000
 GEMINI_TTS_CHANNELS = 1
 GEMINI_TTS_SAMPLE_WIDTH = 2  # 16-bit PCM (L16)
+DEFAULT_MELOTTS_LANGUAGE = "KR"
+DEFAULT_MELOTTS_SPEAKER = "KR"
+DEFAULT_MELOTTS_DEVICE = "cpu"
+DEFAULT_MELOTTS_SPEED = 1.0
 
 def _get_default_output_dir() -> str:
     from hermes_constants import get_hermes_dir
@@ -759,6 +765,66 @@ def _generate_neutts(text: str, output_path: str, tts_config: Dict[str, Any]) ->
 
 
 # ===========================================================================
+# MeloTTS (local, Korean-focused TTS via dedicated Python environment)
+# ===========================================================================
+
+def _check_melotts_available(tts_config: Optional[Dict[str, Any]] = None) -> bool:
+    """Check whether the configured MeloTTS helper Python can import melo."""
+    melotts_config = (tts_config or {}).get("melotts", {})
+    python_bin = melotts_config.get("python_bin") or "python3"
+    try:
+        result = subprocess.run(
+            [python_bin, "-c", "import melo.api"],
+            capture_output=True,
+            timeout=15,
+        )
+        return result.returncode == 0
+    except Exception:
+        return False
+
+
+def _generate_melotts(text: str, output_path: str, tts_config: Dict[str, Any]) -> str:
+    """Generate speech using MeloTTS in a dedicated Python environment."""
+    melotts_config = tts_config.get("melotts", {})
+    python_bin = melotts_config.get("python_bin") or "python3"
+    language = melotts_config.get("language", DEFAULT_MELOTTS_LANGUAGE)
+    speaker = melotts_config.get("speaker", DEFAULT_MELOTTS_SPEAKER)
+    device = melotts_config.get("device", DEFAULT_MELOTTS_DEVICE)
+    speed = float(melotts_config.get("speed", DEFAULT_MELOTTS_SPEED))
+
+    wav_path = output_path
+    if not output_path.endswith(".wav"):
+        wav_path = output_path.rsplit(".", 1)[0] + ".wav"
+
+    synth_script = str(Path(__file__).parent / "melotts_synth.py")
+    cmd = [
+        python_bin,
+        synth_script,
+        "--text", text,
+        "--out", wav_path,
+        "--language", language,
+        "--speaker", speaker,
+        "--device", device,
+        "--speed", str(speed),
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if result.returncode != 0:
+        stderr = result.stderr.strip() or result.stdout.strip()
+        raise RuntimeError(f"MeloTTS synthesis failed: {stderr or 'unknown error'}")
+
+    if wav_path != output_path:
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg:
+            conv_cmd = [ffmpeg, "-i", wav_path, "-y", "-loglevel", "error", output_path]
+            subprocess.run(conv_cmd, check=True, timeout=30)
+            os.remove(wav_path)
+        else:
+            os.rename(wav_path, output_path)
+
+    return output_path
+
+
+# ===========================================================================
 # Main tool function
 # ===========================================================================
 def text_to_speech_tool(
@@ -792,6 +858,7 @@ def text_to_speech_tool(
 
     tts_config = _load_tts_config()
     provider = _get_provider(tts_config)
+    text = preprocess_tts_text(text, tts_config)
 
     # Detect platform from gateway env var to choose the best output format.
     # Telegram voice bubbles require Opus (.ogg); OpenAI and ElevenLabs can
@@ -877,6 +944,16 @@ def text_to_speech_tool(
             logger.info("Generating speech with NeuTTS (local)...")
             _generate_neutts(text, file_str, tts_config)
 
+        elif provider == "melotts":
+            if not _check_melotts_available(tts_config):
+                return json.dumps({
+                    "success": False,
+                    "error": "MeloTTS provider selected but the configured MeloTTS Python cannot import melo.api. "
+                             "Set tts.melotts.python_bin to a MeloTTS-capable environment."
+                }, ensure_ascii=False)
+            logger.info("Generating speech with MeloTTS (local)...")
+            _generate_melotts(text, file_str, tts_config)
+
         else:
             # Default: Edge TTS (free), with NeuTTS as local fallback
             edge_available = True
@@ -914,9 +991,9 @@ def text_to_speech_tool(
             }, ensure_ascii=False)
 
         # Try Opus conversion for Telegram compatibility
-        # Edge TTS outputs MP3, NeuTTS outputs WAV — both need ffmpeg conversion
+        # Edge TTS outputs MP3, NeuTTS/MeloTTS output WAV — both need ffmpeg conversion
         voice_compatible = False
-        if provider in ("edge", "neutts", "minimax", "xai") and not file_str.endswith(".ogg"):
+        if provider in ("edge", "neutts", "melotts", "minimax", "xai") and not file_str.endswith(".ogg"):
             opus_path = _convert_to_opus(file_str)
             if opus_path:
                 file_str = opus_path
@@ -1000,6 +1077,8 @@ def check_tts_requirements() -> bool:
     except ImportError:
         pass
     if _check_neutts_available():
+        return True
+    if _check_melotts_available(_load_tts_config()):
         return True
     return False
 

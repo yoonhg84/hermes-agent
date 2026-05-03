@@ -1,0 +1,43 @@
+Apple Silicon M4 16GB 한국어 / 한영혼합 TTS 재조사 메모 (2026-04-14)
+
+핵심 결론
+- 1순위: Chatterbox Multilingual
+- 2순위: Fish Speech 1.5 / S2 계열(품질 우선, 설치/메모리 더 무거움)
+- 3순위: XTTS-v2(여전히 후보지만 M4 16GB에서 여유롭진 않음)
+- 보조/경량 대안: MMS-TTS-Korean(가볍지만 품질 상한 낮음)
+- 제외: Kokoro(공식 Korean voice 부재), Piper(공식 Korean voice 부재), F5/Parler(한국어/Apple Silicon 실사용성 애매), MeloTTS(기존 한계 확인됨)
+
+근거 요약
+1) Chatterbox Multilingual
+- HF README: Korean 포함 23개 언어 지원, zero-shot multilingual TTS.
+- GitHub: example_for_mac.py 존재, device="mps" 예시 명시.
+- 모델 파일 대략: t3_23lang.safetensors 2.14GB, s3gen.safetensors 1.06GB, t3_cfg.pt 1.06GB.
+- 판단: XTTS보다 더 최신 다국어 설계라 한영혼합 문장 흐름 후보 중 가장 유력. 다만 완전 경량은 아님.
+
+2) Fish Speech 1.5 / S2
+- HF README: Korean 약 20k hours 포함, 다국어 학습량 큼.
+- docs/install: CPU-only 설치 경로 존재, macOS에서 compile 미지원 경고.
+- fish-speech pyproject: torch/torchaudio 2.8.0 등 의존성 큼.
+- model.pth 1.28GB + vocoder 188MB.
+- 판단: 자연스러움 상한은 높아 보이지만 M4 16GB에서는 설치/런타임이 무거워 '메인 기본값'보다는 품질 우선 후보.
+
+3) XTTS-v2
+- HF README: Korean 포함 17개 언어, cross-language voice cloning.
+- model.pth 1.87GB + dvae 210MB.
+- Coqui repo에서는 MPS 관련 이슈/PR이 아직 성숙하지 않음.
+- 판단: 여전히 쓸 수 있으나 M4 16GB에서 '여유로운' 쪽은 아님. 기존 판단 유지.
+
+4) MMS-TTS-Korean
+- HF model.safetensors 145MB 수준으로 매우 가벼움.
+- 하지만 MMS는 커버리지 중심 계열이라 전체 흐름의 부드러움은 상위 후보보다 한 단계 아래로 보는 것이 안전.
+
+제외 이유
+- Kokoro: 82M으로 매우 매력적이지만 공식 Kokoro voices 목록에 Korean voice 없음. Misaki에는 Korean tokenizer가 있으나 실제 한국어 음성 품질 근거 부족.
+- Piper: macOS aarch64 바이너리/로컬성은 최고지만 공식 Korean voice 확인 실패.
+- Parler/F5: 영어/연구/대형모델 성격이 더 강하고 Apple Silicon + 한국어 메인 TTS로는 우선순위 낮음.
+
+실무 추천
+- 가장 먼저 다시 시험할 것: Chatterbox Multilingual
+- 품질 최우선 2차 시험: Fish Speech
+- 안정적 백업: XTTS-v2
+- 정말 가벼운 fallback: MMS-TTS-Korean
